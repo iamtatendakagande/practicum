@@ -104,3 +104,29 @@ def test_respondent_rows_never_in_evidence_sql(db, retriever):
     for e in res.evidence:
         if e.sql:
             assert "responses" not in e.sql.lower() and "employees" not in e.sql.lower()
+
+
+def test_scope_company_wide(db):
+    sc = _scope_rules("Why did the overall scores drop?", db.sites(), db.teams())
+    assert sc.site == "ALL"
+
+
+def test_auto_detect(db, retriever):
+    # Asking without a site should auto-detect the site with the drop (Richmond)
+    res = run("Why did the night shift scores drop?", db, retriever)
+    assert res.scope.site == "Richmond" or "Both" in res.message
+
+
+from unittest.mock import patch
+
+def test_false_premise(db, retriever):
+    # Use a mock to ensure we test the false premise logic reliably without synthetic data noise
+    with patch("app.agent.analyze") as mock_analyze:
+        from app.agent import Evidence
+        mock_analyze.return_value = [
+            Evidence(id="S1", kind="survey_delta", statement="", value={"delta": -0.05}),
+            Evidence(id="S2", kind="survey_delta", statement="", value={"delta": 0.10})
+        ]
+        res = run("Why did the Norfolk night shift scores drop?", db, retriever)
+        assert res.status == "ok"
+        assert "no significant score drop" in res.message

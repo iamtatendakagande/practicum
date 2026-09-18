@@ -1,7 +1,11 @@
 .env
+.env.bak
 .venv/
 __pycache__/
 *.pyc
 data/generated/
 data/cache/
 approvals.jsonl
+.DS_Store
+.agents/
+streamlit.log

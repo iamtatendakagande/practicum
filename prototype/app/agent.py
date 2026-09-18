@@ -107,6 +107,8 @@ def _scope_rules(q: str, sites: list[str], teams: pd.DataFrame) -> Scope:
     for s in sites:
         if s.lower() in ql:
             sc.site = s
+    if any(w in ql for w in ["all sites", "company wide", "company-wide", "overall"]):
+        sc.site = "ALL"
     if "night" in ql:
         sc.shift = "Night"
     elif "day shift" in ql or " day " in f" {ql} ":
@@ -177,13 +179,14 @@ def _scope_llm(q: str, db: DB, sites: list[str], teams: pd.DataFrame) -> Scope:
         "owner_lookup (who owns a process), metric_lookup (a specific number), unsupported (ONLY when the question needs a data type "
         "from the does-not-exist list, or names a site or team not in the known lists).\n"
         "Rules: never guess a site or team that is not in the known lists; put such names in unknown_entities. "
+        "If the user asks for company-wide, overall, or all sites, set site to 'ALL'. "
         "site, team, and shift may be null. items: ONLY item codes the question explicitly refers to (e.g., 'materials' -> ['q02']); "
         "otherwise []. waves default to [1, 2]. Do not explain; return the JSON object only."
     )
     out = llm.chat_json(system, q, effort="minimal")
     rules = _scope_rules(q, sites, teams)  # deterministic safety net
     sc = Scope(intent=str(out.get("intent") or "diagnose_drop"), mode="llm")
-    sc.site = out.get("site") if out.get("site") in sites else None
+    sc.site = out.get("site") if out.get("site") in sites or out.get("site") == "ALL" else None
     team = out.get("team")
     sc.team = team if team in set(teams.team_name) else None
     sc.shift = out.get("shift") if out.get("shift") in ("Day", "Night") else None
@@ -296,17 +299,32 @@ def analyze(sc: Scope, db: DB) -> list[Evidence]:
         sc_site_only = True
 
     if sc.site and (sc_site_only or sc.team_id is None):
-        r = db.run_sql(f"SELECT wave_id, item, item_label, mean_score, n FROM v_site_wave_item WHERE site_name = '{sc.site}' ORDER BY item, wave_id")
+        if sc.site == "ALL":
+            if sc.shift:
+                r = db.run_sql(f"SELECT wave_id, item, item_label, mean_score, n FROM v_company_shift_wave_item WHERE shift = '{sc.shift}' ORDER BY item, wave_id")
+                site_label = f"Company overall ({sc.shift} shift)"
+                source_view = "v_company_shift_wave_item"
+            else:
+                r = db.run_sql(f"SELECT wave_id, item, item_label, mean_score, n FROM v_company_wave_item ORDER BY item, wave_id")
+                site_label = "Company overall"
+                source_view = "v_company_wave_item"
+        else:
+            r = db.run_sql(f"SELECT wave_id, item, item_label, mean_score, n FROM v_site_wave_item WHERE site_name = '{sc.site}' ORDER BY item, wave_id")
+            site_label = f"{sc.site} site overall"
+            source_view = "v_site_wave_item"
+            
         df = r.rows
-        piv = df.pivot_table(index=["item", "item_label"], columns="wave_id", values="mean_score").reset_index()
-        piv["delta"] = (piv.get(2) - piv.get(1)).round(2)
-        worst = piv.sort_values("delta").head(2)
-        nmap = df.groupby("wave_id").n.first().to_dict()
-        for t in worst.itertuples():
-            w1, w2 = getattr(t, "_3"), getattr(t, "_4")
-            ev.append(Evidence(id=nid("S"), kind="survey_delta_site",
-                               statement=f"{sc.site} site overall, {t.item_label} ({t.item}): {w1:.2f} in Wave 1 to {w2:.2f} in Wave 2 (n={nmap.get(1)} to {nmap.get(2)}), change {t.delta:+.2f}.",
-                               sql=r.sql, rows=[{"item": t.item, "wave1": w1, "wave2": w2, "delta": t.delta}], source="v_site_wave_item"))
+        if len(df):
+            piv = df.pivot_table(index=["item", "item_label"], columns="wave_id", values="mean_score").reset_index()
+            piv["delta"] = (piv.get(2) - piv.get(1)).round(2)
+            worst = piv.sort_values("delta").head(2)
+            nmap = df.groupby("wave_id").n.first().to_dict()
+            for t in worst.itertuples():
+                w1, w2 = getattr(t, "_3"), getattr(t, "_4")
+                ev.append(Evidence(id=nid("S"), kind="survey_delta_site",
+                                   statement=f"{site_label}, {t.item_label} ({t.item}): {w1:.2f} in Wave 1 to {w2:.2f} in Wave 2 (n={nmap.get(1)} to {nmap.get(2)}), change {t.delta:+.2f}.",
+                                   sql=r.sql, rows=[{"item": t.item, "wave1": w1, "wave2": w2, "delta": t.delta}], source=source_view,
+                                   value={"item": t.item, "wave1": w1, "wave2": w2, "delta": t.delta}))
 
     # ---- reviewer: who responded
     if sc.team_id is not None and sc.intent in ("review_decline_real", "diagnose_drop"):
@@ -331,7 +349,7 @@ def analyze(sc: Scope, db: DB) -> list[Evidence]:
         return ev
 
     # ---- operations: late departures by hour band and period
-    if sc.site:
+    if sc.site and sc.site != "ALL":
         shift_clause = f"AND shift = '{sc.shift}'" if sc.shift else ""
         r = db.run_sql(f"SELECT shift, hour_band, period, departures, late_departures, late_rate FROM v_ops_hour WHERE site_name = '{sc.site}' {shift_clause} ORDER BY shift, hour_band, period")
         df = r.rows
@@ -356,7 +374,7 @@ def analyze(sc: Scope, db: DB) -> list[Evidence]:
                                sql=r2.sql, rows=r2.to_records(), source="v_ops_month"))
 
     # ---- staffing: competing explanation
-    if sc.site:
+    if sc.site and sc.site != "ALL":
         shift_clause = f"AND shift = '{sc.shift}'" if sc.shift else ""
         r = db.run_sql(f"SELECT month, shift, scheduled_headcount, actual_headcount, ROUND(actual_headcount * 1.0 / scheduled_headcount, 2) AS ratio FROM staffing WHERE site_id = (SELECT site_id FROM sites WHERE site_name = '{sc.site}') {shift_clause} ORDER BY month")
         df = r.rows
@@ -552,10 +570,36 @@ def run(question: str, db: DB, retriever: Retriever) -> Result:
         return Result(status="refused", question=question, scope=sc, evidence=[], brief=None,
                       message=f"I do not have data for {', '.join(sc.unknown_entities)}. Known sites: {', '.join(db.sites())}.",
                       notes=notes)
+    if sc.intent == "diagnose_drop" and sc.site is None and sc.team_id is None:
+        # Auto-detect dropped site
+        r = db.run_sql("SELECT site_name, wave_id, item, mean_score FROM v_site_wave_item")
+        df = r.rows
+        if len(df):
+            piv = df.pivot_table(index=["site_name", "item"], columns="wave_id", values="mean_score").reset_index()
+            piv["delta"] = (piv.get(2) - piv.get(1)).round(2)
+            dropped_sites = piv[piv.delta <= -0.15].site_name.unique().tolist()
+            if len(dropped_sites) == 1:
+                sc.site = dropped_sites[0]
+                notes.append(f"Auto-detected site: {sc.site}")
+            elif len(dropped_sites) > 1:
+                return Result(status="refused", question=question, scope=sc, evidence=[], brief=None,
+                              message=f"Both {' and '.join(dropped_sites[:2])} had score drops. Which one would you like me to analyze?", notes=notes)
+            else:
+                return Result(status="ok", question=question, scope=sc, evidence=[], brief=None,
+                              message="I checked the data across all sites, but no significant score drop actually occurred during this period.", notes=notes)
+
     if sc.intent in ("diagnose_drop", "review_decline_real", "metric_lookup", "owner_lookup") and sc.site is None and sc.team_id is None:
         return Result(status="refused", question=question, scope=sc, evidence=[], brief=None,
                       message="Which site or team do you mean? Known sites: " + ", ".join(db.sites()) + ".", notes=notes)
+    
     evidence = analyze(sc, db)
+    
+    if sc.intent == "diagnose_drop":
+        # Check if the lowest delta is >= -0.15 (False premise)
+        deltas = [e.value.get("delta") for e in evidence if e.kind in ("survey_delta", "survey_delta_site") and "delta" in e.value]
+        if deltas and min(deltas) > -0.15:
+            return Result(status="ok", question=question, scope=sc, evidence=evidence, brief=None,
+                          message="I checked the data, but no significant score drop actually occurred for this group during this period.", notes=notes)
     evidence += retrieve(sc, question, db, retriever, evidence)
     if not evidence:
         return Result(status="refused", question=question, scope=sc, evidence=[], brief=None,
