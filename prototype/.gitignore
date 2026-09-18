@@ -9,3 +9,4 @@ approvals.jsonl
 .DS_Store
 .agents/
 streamlit.log
+.pytest_cache
