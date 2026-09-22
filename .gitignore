@@ -1,2 +1,26 @@
-.agents/
+# IDEs
+.vscode/
+.idea/
+
+# Virtual environments
+venv/
+venv3/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# OS files
 .DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Secrets
+.env
+.env.local
+
+# Agents (if using Antigravity)
+.agents/
