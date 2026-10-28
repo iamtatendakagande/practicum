@@ -2,11 +2,13 @@
 read-only query function. The suppression rule lives here, in SQL, not in prompts."""
 from __future__ import annotations
 
-import re
+import threading
 from dataclasses import dataclass
 
 import duckdb
 import pandas as pd
+import sqlglot
+from sqlglot import exp
 
 from app.config import DATA_DIR, MIN_N
 
@@ -16,7 +18,7 @@ TABLES = ["sites", "teams", "employees", "waves", "responses", "comments", "ops_
 # What the model (and the show-me panel) is allowed to query. Respondent rows are NOT here.
 ALLOWED = {"sites", "teams", "waves", "q12_items", "ownership_directory", "staffing",
            "v_team_wave_item", "v_site_wave_item", "v_company_wave_item", "v_company_shift_wave_item", "v_tenure_wave_item", "v_team_wave_n",
-           "v_team_tenure_mix", "v_ops_month", "v_ops_hour", "v_comments_reportable"}
+           "v_team_tenure_mix", "v_ops_month", "v_ops_hour", "v_comments_reportable", "v_team_ops_month"}
 
 ROW_CAP = 5000   # protects the show-me panel and the model from huge outputs; every view here is far smaller (v_team_wave_item is 576 rows)
 
@@ -150,8 +152,56 @@ class QueryResult:
         return self.rows.to_dict(orient="records")
 
 
+def _check_query(s: str) -> None:
+    """Raise ValueError unless s is one read-only SELECT over allowlisted tables and views only."""
+    try:
+        statements = [x for x in sqlglot.parse(s, read="duckdb") if x is not None]
+    except sqlglot.errors.ParseError as e:
+        raise ValueError(f"Could not parse the query: {e}") from e
+    if len(statements) != 1:
+        raise ValueError("Only single SELECT statements are allowed.")
+    tree = statements[0]
+    if not isinstance(tree, exp.Query):
+        raise ValueError("Query must be a SELECT (or WITH ... SELECT).")
+    if any(isinstance(n, (exp.Insert, exp.Update, exp.Delete, exp.Create, exp.Drop, exp.Alter, exp.Command, exp.Copy)) for n in tree.walk()):
+        raise ValueError("Only read-only SELECT statements are allowed.")
+    ctes = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE)}
+    shadow = ctes & ({t.lower() for t in TABLES} | {"team_ops_monthly"})
+    if shadow:  # WITH responses AS (SELECT * FROM responses) would read the real table under a CTE's name
+        raise ValueError(f"CTE names may not reuse table names: {sorted(shadow)}")
+    for t in tree.find_all(exp.Table):
+        if not isinstance(t.this, exp.Identifier):  # read_csv(...), glob(...), any table function
+            raise ValueError(f"Table functions are not allowed: {t.this.sql(dialect='duckdb')[:60]}")
+        if t.args.get("db") or t.args.get("catalog"):
+            raise ValueError(f"Schema-qualified names are not allowed: {t.sql(dialect='duckdb')}")
+        name = t.name.lower()
+        if name not in ALLOWED and name not in ctes:
+            raise ValueError(f"Query touches non-allowed tables: ['{name}']. Respondent rows are never exposed.")
+    for f in tree.find_all(exp.Func):
+        fname = (f.sql_name() if not isinstance(f, exp.Anonymous) else str(f.this)).lower()
+        if fname.startswith(("read_", "glob", "scan_", "sniff_")):
+            raise ValueError(f"File-reading functions are not allowed: {fname}")
+
+
+# Team-month operating records (the same rows the dashboards use, including an uploaded file) are loaded from
+# app/impact.py's data, not from the CSV, so a question and a dashboard can never disagree. Teams with fewer than
+# MIN_N people are left out of the view entirely: their counts identify people, and keeping them out of every
+# site or shift total is what stops a suppressed team being recovered by subtracting visible teams from a total.
+TEAM_OPS_VIEW = f"""
+CREATE OR REPLACE VIEW v_team_ops_month AS
+SELECT o.month, o.team_id, t.team_name, t.shift, t.site_id, s.site_name, o.headcount,
+       o.late_departures, o.absence_days, o.quits, o.injuries, o.rework
+FROM team_ops_monthly o
+JOIN teams t ON t.team_id = o.team_id
+JOIN sites s ON s.site_id = t.site_id
+WHERE t.headcount >= {MIN_N}
+"""
+
+
 class DB:
     def __init__(self):
+        # one connection shared by request threads and background investigations: every use goes through this lock
+        self.lock = threading.RLock()
         self.con = duckdb.connect(database=":memory:")
         for t in TABLES:
             self.con.execute(f"CREATE TABLE {t} AS SELECT * FROM read_csv_auto('{DATA_DIR / (t + '.csv')}')")
@@ -159,37 +209,58 @@ class DB:
             if stmt.strip():
                 self.con.execute(stmt)
         self.uploaded_ops_rows = 0
+        self._team_ops_src = None
+        self.sync_team_ops()
+
+    def sync_team_ops(self) -> str:
+        """Make v_team_ops_month read exactly what app/impact.py reads (demo rows, or an uploaded file replacing
+        them). Cheap when nothing changed. Returns the dataset version ('demo' or 'upload:<mtime>')."""
+        from app import impact as I  # late import: impact does not import db
+        df = I._data()[0]
+        with self.lock:
+            self._sync(df)
+        up = I.upload_path()
+        return f"upload:{int(up.stat().st_mtime)}" if up.exists() else "demo"
+
+    def _sync(self, df) -> None:
+        if self._team_ops_src is not df:
+            cols = ["month", "team_id", "site_id", "shift", "headcount", "absence_days", "late_departures", "quits", "injuries", "rework"]
+            self.con.register("team_ops_src", df[cols])
+            self.con.execute("CREATE OR REPLACE TABLE team_ops_monthly AS SELECT * FROM team_ops_src")
+            self.con.unregister("team_ops_src")
+            self.con.execute(TEAM_OPS_VIEW)
+            self._team_ops_src = df
 
     # ---- guarded query -------------------------------------------------
-    _forbidden = re.compile(r"\b(insert|update|delete|drop|alter|create|copy|attach|pragma|export|import)\b", re.I)
-    _from_pat = re.compile(r"\b(?:from|join)\s+([a-zA-Z_][a-zA-Z0-9_]*)", re.I)
+    # The query is parsed (sqlglot, DuckDB dialect), not pattern-matched: every table it references,
+    # in any FROM, JOIN, comma join, subquery, CTE or UNION, must be an allowlisted view or table, and
+    # table functions that read files (read_csv, read_parquet, glob, ...) are refused outright.
+    # Replaces a regex that only checked the first name after FROM/JOIN (bypass found Sept 23, 2026).
 
     def run_sql(self, sql: str) -> QueryResult:
-        s = sql.strip().rstrip(";")
-        if self._forbidden.search(s) or ";" in s:
-            raise ValueError("Only single SELECT statements are allowed.")
-        refs = {m.lower() for m in self._from_pat.findall(s)}
-        bad = refs - ALLOWED
-        if bad:
-            raise ValueError(f"Query touches non-allowed tables: {sorted(bad)}. Respondent rows are never exposed.")
-        if not re.match(r"^\s*(select|with)\b", s, re.I):
-            raise ValueError("Query must start with SELECT or WITH.")
-        rows = self.con.execute(f"SELECT * FROM ({s}) LIMIT {ROW_CAP}").df()
+        s = sql.strip().rstrip(";").strip()
+        _check_query(s)
+        with self.lock:
+            rows = self.con.execute(f"SELECT * FROM ({s}) LIMIT {ROW_CAP}").df()
         return QueryResult(sql=s, rows=rows)
 
     # ---- catalog helpers used by scope() ----------------------------------
     def sites(self) -> list[str]:
-        return self.con.execute("SELECT site_name FROM sites ORDER BY 1").df().site_name.tolist()
+        with self.lock:
+            return self.con.execute("SELECT site_name FROM sites ORDER BY 1").df().site_name.tolist()
 
     def teams(self) -> pd.DataFrame:
-        return self.con.execute(
+        with self.lock:
+            return self.con.execute(
             "SELECT t.team_id, s.site_name, t.team_name, t.shift, t.manager_name FROM teams t JOIN sites s USING (site_id) ORDER BY 1").df()
 
     def items(self) -> pd.DataFrame:
-        return self.con.execute("SELECT item, label FROM q12_items ORDER BY 1").df()
+        with self.lock:
+            return self.con.execute("SELECT item, label FROM q12_items ORDER BY 1").df()
 
     def waves(self) -> pd.DataFrame:
-        return self.con.execute("SELECT * FROM waves ORDER BY 1").df()
+        with self.lock:
+            return self.con.execute("SELECT * FROM waves ORDER BY 1").df()
 
     # ---- upload path (Keegan's second question) -----------------------------
     def add_ops_upload(self, df: pd.DataFrame) -> int:
@@ -199,11 +270,15 @@ class DB:
             raise ValueError(f"Upload is missing columns: {sorted(missing)}")
         df = df[sorted(required)].copy()
         df["date"] = df["date"].astype(str)
+        with self.lock:
+            self._insert_upload(df)
+        self.uploaded_ops_rows += len(df)
+        return len(df)
+
+    def _insert_upload(self, df: pd.DataFrame) -> None:
         self.con.register("upload_df", df)
         self.con.execute("INSERT INTO ops_daily SELECT CAST(date AS DATE), CAST(site_id AS BIGINT), shift, hour_band, CAST(departures AS BIGINT), CAST(late_departures AS BIGINT), CAST(rework_count AS BIGINT) FROM upload_df")
         self.con.unregister("upload_df")
-        self.uploaded_ops_rows += len(df)
-        return len(df)
 
     def schema_for_prompt(self) -> str:
         """Compact description of the allowed views for the model."""
@@ -218,6 +293,7 @@ class DB:
 - v_ops_month(site_id, site_name, shift, hour_band, month, departures, late_departures, late_rate, rework): operations by month.
 - v_ops_hour(site_id, site_name, shift, hour_band, period, departures, late_departures, late_rate): operations by hour band, periods 'Jan-May 2026' and 'Jun-Sep 2026'.
 - v_comments_reportable(comment_id, team_id, team_name, site_id, site_name, shift, wave_id, text): open-text comments from reportable team-waves only.
+- v_team_ops_month(month, team_id, team_name, shift, site_id, site_name, headcount, late_departures, absence_days, quits, injuries, rework): team-month operating counts; teams under 4 people are not in this view.
 - staffing(month, site_id, shift, scheduled_headcount, actual_headcount).
 - ownership_directory(process_name, site_id, site_name, owner_role, owner_name).
 - sites, teams, waves, q12_items."""

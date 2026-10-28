@@ -99,6 +99,15 @@ def _check(q: dict, res, db: DB, truth: dict) -> dict:
         hm = [e for e in res.evidence if e.kind == "site_heatmap"]
         want = exp["watch_contains"]
         checks["watch_contains"] = bool(hm) and any(w["team"] == want["team"] and w["item"] == want["item"] for w in hm[0].value.get("watch", []))
+    if "matches_board" in exp:
+        # v0.8: an operating-metric answer must carry the same numbers the dashboards show (app/impact.py board):
+        # the observed count and the count comparable teams predict, for the board's window at that as-of date.
+        from app import impact as I
+        mb = exp["matches_board"]
+        b = I.board(mb["site_id"], mb.get("as_of", I.AS_OF_DETECT), I.default_costs())
+        e = next(t for t in b["teams"] if t["team_id"] == mb["team_id"])["excess_by_kpi"][mb["kpi"]]
+        text = (res.message or "") + " " + " ".join(x.statement for x in res.evidence if x.kind == "metric")
+        checks["matches_board"] = _num_in_text(float(e["observed"]), text, tol=1e-9) and _num_in_text(float(e["expected"]), text, tol=0.051)
     if "plan_actions" in exp:
         p = plan(res, db)
         lo, hi = exp["plan_actions"]
@@ -118,11 +127,12 @@ def _outcome(q: dict, res, passed: bool) -> str:
     return "pass" if passed else "fail"
 
 
-def evaluate(db: DB | None = None, retriever: Retriever | None = None, save: bool = True, label: str | None = None) -> dict:
+def evaluate(db: DB | None = None, retriever: Retriever | None = None, save: bool = True, label: str | None = None,
+             questions_path: Path | None = None, results_dir: Path | None = None) -> dict:
     db = db or DB()
     retriever = retriever or Retriever(db)
     truth = json.loads(TRUTH.read_text())["patterns"]
-    questions = json.loads((HERE / "questions.json").read_text())
+    questions = json.loads((questions_path or HERE / "questions.json").read_text())
     rows = []
     t_all = time.time()
     for q in questions:
@@ -143,10 +153,11 @@ def evaluate(db: DB | None = None, retriever: Retriever | None = None, save: boo
                "lookups_passed": sum(r["passed"] for r in lookups), "lookups_total": len(lookups),
                "briefs_regenerated_or_fallback": regenerated, "seconds": round(time.time() - t_all, 1), "rows": rows}
     if save:
-        RESULTS.mkdir(exist_ok=True)
+        out_dir = results_dir or RESULTS
+        out_dir.mkdir(parents=True, exist_ok=True)
         safe = re.sub(r"[^a-z0-9.-]+", "_", model.lower())
-        (RESULTS / f"latest_{safe}.json").write_text(json.dumps(summary, indent=2))
-        (RESULTS / f"{summary['ts'].replace(':', '')}_{safe}.json").write_text(json.dumps(summary, indent=2))
+        (out_dir / f"latest_{safe}.json").write_text(json.dumps(summary, indent=2))
+        (out_dir / f"{summary['ts'].replace(':', '')}_{safe}.json").write_text(json.dumps(summary, indent=2))
     return summary
 
 
