@@ -1,0 +1,1644 @@
+{
+  "why did the lanford night shift's scores drop and why are doses late": {
+    "generated_at": "2026-10-08T09:35:20+00:00",
+    "model": "gpt-5-mini",
+    "response": {
+      "status": "ok",
+      "question": "Why did the Lanford night shift's scores drop and why are doses late?",
+      "message": "",
+      "mode": "model",
+      "seconds": 77.5,
+      "notes": [
+        "scope mode: llm (1.6s)",
+        "retrieval mode: embeddings",
+        "analyze + retrieve: 0.9s",
+        "brief mode: llm (67.8s)"
+      ],
+      "grounding": {
+        "checked": 26,
+        "total": 26,
+        "unmatched": []
+      },
+      "trace": [
+        {
+          "step": "Understand the question",
+          "detail": "diagnose drop \u00b7 Lanford Med-Surg Night",
+          "mode": "model",
+          "seconds": 1.6
+        },
+        {
+          "step": "Query the database views",
+          "detail": "11 SQL queries \u00b7 73 rows \u00b7 teams under 4 suppressed in SQL",
+          "mode": "code",
+          "seconds": 0.9
+        },
+        {
+          "step": "Retrieve comments and documents",
+          "detail": "7 passages \u00b7 embeddings search",
+          "mode": "code",
+          "seconds": null
+        },
+        {
+          "step": "Compute the verdict",
+          "detail": "Supported hypothesis (team level): medication cabinet restock. Corroborated by operational records and 4 separate comments.",
+          "mode": "code",
+          "seconds": null
+        },
+        {
+          "step": "Write the brief",
+          "detail": "from the evidence above only",
+          "mode": "model",
+          "seconds": 67.8
+        },
+        {
+          "step": "Check the brief",
+          "detail": "26 of 26 numbers found in the evidence; 2 repairs",
+          "mode": "code",
+          "seconds": null
+        }
+      ],
+      "assessment": {
+        "verdict": "supported",
+        "label": "Supported hypothesis (team level): medication cabinet restock. Corroborated by operational records and 4 separate comments.",
+        "level": "team",
+        "n": {
+          "w1": 11,
+          "w2": 13
+        },
+        "survey_signal": true,
+        "ops_signal": true,
+        "staffing_signal": true,
+        "comment_signal": true,
+        "theme": "restock",
+        "process": "Medication cabinet restocking schedule",
+        "reasons": [
+          "Survey: material fall on q07 -0.82, q02 -0.81, q06 -0.33 (team level, n=11 to 13).",
+          "Operations: late doses rose in the 06-07 band (signal).",
+          "Comments: top theme 'medication cabinet restock' with 4 of 6 comments (corroborating).",
+          "Staffing: a shortage month exists and is listed as a competing explanation."
+        ]
+      },
+      "brief": {
+        "obstacle": "Medication cabinet restock delayed to 07:00 causing the 06:00 medication pass to run late \u2014 supported hypothesis.",
+        "evidence_for": [
+          {
+            "claim": "Staff report cabinets not filled until 07:00 and passes run late.",
+            "evidence_ids": [
+              "C1",
+              "C2",
+              "C3",
+              "C4",
+              "T1"
+            ]
+          },
+          {
+            "claim": "Late-dose rate in the 06\u201307 hour rose from 8.1% to 17.7%, signalling a problem at that hour band.",
+            "evidence_ids": [
+              "O7"
+            ]
+          },
+          {
+            "claim": "Per SOP, cabinets should be restocked by 05:00 so stock is available for the 06:00 pass.",
+            "evidence_ids": [
+              "D1",
+              "D2"
+            ]
+          },
+          {
+            "claim": "Staff report reduced availability of materials, matching a significant drop in the 'materials' survey item.",
+            "evidence_ids": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "Team climate worsened on 'my opinions seem to count' and 'someone encourages my development' concurrent with materials decline.",
+            "evidence_ids": [
+              "S1",
+              "S3"
+            ]
+          }
+        ],
+        "evidence_against": [
+          {
+            "claim": "A staffing shortage month (March) could alternatively explain delays on some shifts.",
+            "evidence_ids": [
+              "O9"
+            ]
+          },
+          {
+            "claim": "Missed-dose counts show no clear upward trend across the year.",
+            "evidence_ids": [
+              "O8"
+            ]
+          }
+        ],
+        "missing": [
+          "Pharmacy restock timestamps or signed restock reports to confirm actual restock times.",
+          "Pharmacy technician staffing levels and overnight workload data.",
+          "Unit-level inventory/par-level reports showing which items were below par.",
+          "Linkage between individual late doses and cabinet stockouts for 06:00 passes."
+        ],
+        "owner": "Pharmacy Operations Manager, Priya Singh (Medication cabinet restocking schedule)",
+        "proposed_test": "30-day test: require pharmacy to restore ADCs by 05:00 daily and record signed restock reports; success = 06:00\u201307:00 late-dose rate reduced to at or below 8.1%; review on day 30.",
+        "limits": "Small team survey sample and six wave-2 comments limit generalizability; ops signal is an hourly band observation, not a causal proof (S6, T1, O7).",
+        "mode": "llm",
+        "check_notes": [
+          "passed: every citation exists, every number appears in the evidence, verdict respected",
+          "citation S9 corrected to O9"
+        ]
+      },
+      "evidence": [
+        {
+          "id": "S1",
+          "kind": "survey_delta",
+          "statement": "Lanford Med-Surg Night, My opinions seem to count (q07): 3.82 in Wave 1 to 3.00 in Wave 2 (n=11 to 13), change -0.82 (material: 0.30 or more on a 5-point scale).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 4 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "item": "q07",
+              "label": "My opinions seem to count",
+              "wave1": 3.82,
+              "wave2": 3.0,
+              "delta": -0.82,
+              "n1": 11,
+              "n2": 13,
+              "material": true
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {
+            "item": "q07",
+            "wave1": 3.82,
+            "wave2": 3.0,
+            "delta": -0.82,
+            "material": true,
+            "n1": 11,
+            "n2": 13
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "S2",
+          "kind": "survey_delta",
+          "statement": "Lanford Med-Surg Night, Materials and equipment to do my work right (q02): 3.73 in Wave 1 to 2.92 in Wave 2 (n=11 to 13), change -0.81 (material: 0.30 or more on a 5-point scale).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 4 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "item": "q02",
+              "label": "Materials and equipment to do my work right",
+              "wave1": 3.73,
+              "wave2": 2.92,
+              "delta": -0.81,
+              "n1": 11,
+              "n2": 13,
+              "material": true
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {
+            "item": "q02",
+            "wave1": 3.73,
+            "wave2": 2.92,
+            "delta": -0.81,
+            "material": true,
+            "n1": 11,
+            "n2": 13
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "S3",
+          "kind": "survey_delta",
+          "statement": "Lanford Med-Surg Night, Someone encourages my development (q06): 4.18 in Wave 1 to 3.85 in Wave 2 (n=11 to 13), change -0.33 (material: 0.30 or more on a 5-point scale).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 4 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "item": "q06",
+              "label": "Someone encourages my development",
+              "wave1": 4.18,
+              "wave2": 3.85,
+              "delta": -0.33,
+              "n1": 11,
+              "n2": 13,
+              "material": true
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {
+            "item": "q06",
+            "wave1": 4.18,
+            "wave2": 3.85,
+            "delta": -0.33,
+            "material": true,
+            "n1": 11,
+            "n2": 13
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "S4",
+          "kind": "survey_stable",
+          "statement": "8 of 12 items on this team moved by less than 0.30 between waves (q08, q04, q05, q09, q11, q10, q12, q01).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 4 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "item": "q08",
+              "delta": -0.27
+            },
+            {
+              "item": "q04",
+              "delta": -0.17
+            },
+            {
+              "item": "q05",
+              "delta": 0.0
+            },
+            {
+              "item": "q09",
+              "delta": 0.03
+            },
+            {
+              "item": "q11",
+              "delta": 0.09
+            },
+            {
+              "item": "q10",
+              "delta": 0.15
+            },
+            {
+              "item": "q12",
+              "delta": 0.17
+            },
+            {
+              "item": "q01",
+              "delta": 0.23
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {
+            "stable_count": 8
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "S5",
+          "kind": "survey_table",
+          "statement": "All 12 items for this team, both waves (chart data).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 4 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q01",
+              "item_label": "Know what is expected of me",
+              "mean_score": 4.0,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q01",
+              "item_label": "Know what is expected of me",
+              "mean_score": 4.23,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q02",
+              "item_label": "Materials and equipment to do my work right",
+              "mean_score": 3.73,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q02",
+              "item_label": "Materials and equipment to do my work right",
+              "mean_score": 2.92,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q03",
+              "item_label": "Opportunity to do what I do best",
+              "mean_score": 3.45,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q03",
+              "item_label": "Opportunity to do what I do best",
+              "mean_score": 3.85,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q04",
+              "item_label": "Recognition or praise in the last seven days",
+              "mean_score": 4.09,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q04",
+              "item_label": "Recognition or praise in the last seven days",
+              "mean_score": 3.92,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q05",
+              "item_label": "Someone at work cares about me",
+              "mean_score": 4.0,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q05",
+              "item_label": "Someone at work cares about me",
+              "mean_score": 4.0,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q06",
+              "item_label": "Someone encourages my development",
+              "mean_score": 4.18,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q06",
+              "item_label": "Someone encourages my development",
+              "mean_score": 3.85,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q07",
+              "item_label": "My opinions seem to count",
+              "mean_score": 3.82,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q07",
+              "item_label": "My opinions seem to count",
+              "mean_score": 3.0,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q08",
+              "item_label": "Mission makes my job feel important",
+              "mean_score": 4.27,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q08",
+              "item_label": "Mission makes my job feel important",
+              "mean_score": 4.0,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q09",
+              "item_label": "Coworkers committed to quality",
+              "mean_score": 3.82,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q09",
+              "item_label": "Coworkers committed to quality",
+              "mean_score": 3.85,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q10",
+              "item_label": "A best friend at work",
+              "mean_score": 4.0,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q10",
+              "item_label": "A best friend at work",
+              "mean_score": 4.15,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q11",
+              "item_label": "Progress conversation in the last six months",
+              "mean_score": 3.91,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q11",
+              "item_label": "Progress conversation in the last six months",
+              "mean_score": 4.0,
+              "n": 13,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q12",
+              "item_label": "Opportunities to learn and grow",
+              "mean_score": 3.91,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q12",
+              "item_label": "Opportunities to learn and grow",
+              "mean_score": 4.08,
+              "n": 13,
+              "reportable": true
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {},
+          "origin": "computed"
+        },
+        {
+          "id": "S6",
+          "kind": "tenure_mix",
+          "statement": "Who responded on Lanford Med-Surg Night: under-one-year employees were 18.2% of respondents in Wave 1 and 15.4% in Wave 2 (respondents 11 and 13). The mix of who answered is similar across waves, so the change is not explained by who responded.",
+          "sql": "SELECT wave_id, tenure_band, n, grand_mean FROM v_team_tenure_mix WHERE team_id = 4 ORDER BY wave_id, tenure_band",
+          "rows": [
+            {
+              "wave_id": 1,
+              "tenure_band": "1_to_3",
+              "n": 3,
+              "grand_mean": null
+            },
+            {
+              "wave_id": 1,
+              "tenure_band": "3_to_10",
+              "n": 4,
+              "grand_mean": 4.0
+            },
+            {
+              "wave_id": 1,
+              "tenure_band": "over_10",
+              "n": 2,
+              "grand_mean": null
+            },
+            {
+              "wave_id": 1,
+              "tenure_band": "under_1",
+              "n": 2,
+              "grand_mean": null
+            },
+            {
+              "wave_id": 2,
+              "tenure_band": "1_to_3",
+              "n": 4,
+              "grand_mean": 3.63
+            },
+            {
+              "wave_id": 2,
+              "tenure_band": "3_to_10",
+              "n": 4,
+              "grand_mean": 3.88
+            },
+            {
+              "wave_id": 2,
+              "tenure_band": "over_10",
+              "n": 3,
+              "grand_mean": null
+            },
+            {
+              "wave_id": 2,
+              "tenure_band": "under_1",
+              "n": 2,
+              "grand_mean": null
+            }
+          ],
+          "source": "v_team_tenure_mix",
+          "value": {
+            "share_w1": 0.18,
+            "share_w2": 0.15,
+            "mix_shift": false
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "O7",
+          "kind": "ops_hour",
+          "statement": "Lanford Night shift, scheduled doses in the 06-07 hour band: late-dose rate 8.1% in Jan-May 2026 to 17.7% in Jun-Sep 2026. Other hour bands stayed between 7.7% and 8.0% in Jun-Sep. This is an operational signal (rise of 5 points or more and at least 1.5x).",
+          "sql": "SELECT shift, hour_band, period, scheduled_doses, late_doses, late_rate FROM v_ops_hour WHERE site_name = 'Lanford' AND shift = 'Night' ORDER BY shift, hour_band, period",
+          "rows": [
+            {
+              "shift": "Night",
+              "hour_band": "02-06",
+              "period": "Jan-May 2026",
+              "scheduled_doses": 21526.0,
+              "late_doses": 1707.0,
+              "late_rate": 0.079
+            },
+            {
+              "shift": "Night",
+              "hour_band": "02-06",
+              "period": "Jun-Sep 2026",
+              "scheduled_doses": 14678.0,
+              "late_doses": 1148.0,
+              "late_rate": 0.078
+            },
+            {
+              "shift": "Night",
+              "hour_band": "06-07",
+              "period": "Jan-May 2026",
+              "scheduled_doses": 29290.0,
+              "late_doses": 2367.0,
+              "late_rate": 0.081
+            },
+            {
+              "shift": "Night",
+              "hour_band": "06-07",
+              "period": "Jun-Sep 2026",
+              "scheduled_doses": 19618.0,
+              "late_doses": 3475.0,
+              "late_rate": 0.177
+            },
+            {
+              "shift": "Night",
+              "hour_band": "18-22",
+              "period": "Jan-May 2026",
+              "scheduled_doses": 21719.0,
+              "late_doses": 1730.0,
+              "late_rate": 0.08
+            },
+            {
+              "shift": "Night",
+              "hour_band": "18-22",
+              "period": "Jun-Sep 2026",
+              "scheduled_doses": 14510.0,
+              "late_doses": 1162.0,
+              "late_rate": 0.08
+            },
+            {
+              "shift": "Night",
+              "hour_band": "22-02",
+              "period": "Jan-May 2026",
+              "scheduled_doses": 21585.0,
+              "late_doses": 1757.0,
+              "late_rate": 0.081
+            },
+            {
+              "shift": "Night",
+              "hour_band": "22-02",
+              "period": "Jun-Sep 2026",
+              "scheduled_doses": 14648.0,
+              "late_doses": 1131.0,
+              "late_rate": 0.077
+            }
+          ],
+          "source": "v_ops_hour",
+          "value": {
+            "hour_band": "06-07",
+            "before": 0.081,
+            "after": 0.177,
+            "signal": true,
+            "shift": "Night",
+            "restock_band": true
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "O8",
+          "kind": "ops_missed",
+          "statement": "Missed-dose counts on Lanford Night show no trend: 170 in 2026-01 and 54 in 2026-09.",
+          "sql": "SELECT shift, month, SUM(missed_doses) AS missed_doses FROM v_ops_month WHERE site_name = 'Lanford' AND shift = 'Night' GROUP BY 1, 2 ORDER BY 1, 2",
+          "rows": [
+            {
+              "shift": "Night",
+              "month": "2026-01",
+              "missed_doses": 170.0
+            },
+            {
+              "shift": "Night",
+              "month": "2026-02",
+              "missed_doses": 174.0
+            },
+            {
+              "shift": "Night",
+              "month": "2026-03",
+              "missed_doses": 179.0
+            },
+            {
+              "shift": "Night",
+              "month": "2026-04",
+              "missed_doses": 202.0
+            },
+            {
+              "shift": "Night",
+              "month": "2026-05",
+              "missed_doses": 179.0
+            },
+            {
+              "shift": "Night",
+              "month": "2026-06",
+              "missed_doses": 186.0
+            },
+            {
+              "shift": "Night",
+              "month": "2026-07",
+              "missed_doses": 185.0
+            },
+            {
+              "shift": "Night",
+              "month": "2026-08",
+              "missed_doses": 168.0
+            },
+            {
+              "shift": "Night",
+              "month": "2026-09",
+              "missed_doses": 54.0
+            }
+          ],
+          "source": "v_ops_month",
+          "value": {},
+          "origin": "computed"
+        },
+        {
+          "id": "O9",
+          "kind": "staffing",
+          "statement": "Staffing on Lanford Night fell below 90% of scheduled in: 2026-03: 18 of 23 scheduled (78.0%). Other months were at or above 90%.",
+          "sql": "SELECT month, shift, scheduled_headcount, actual_headcount, ROUND(actual_headcount * 1.0 / scheduled_headcount, 2) AS ratio FROM staffing WHERE site_id = (SELECT site_id FROM sites WHERE site_name = 'Lanford') AND shift = 'Night' ORDER BY month",
+          "rows": [
+            {
+              "month": "2026-01",
+              "shift": "Night",
+              "scheduled_headcount": 23,
+              "actual_headcount": 22,
+              "ratio": 0.96
+            },
+            {
+              "month": "2026-02",
+              "shift": "Night",
+              "scheduled_headcount": 23,
+              "actual_headcount": 22,
+              "ratio": 0.96
+            },
+            {
+              "month": "2026-03",
+              "shift": "Night",
+              "scheduled_headcount": 23,
+              "actual_headcount": 18,
+              "ratio": 0.78
+            },
+            {
+              "month": "2026-04",
+              "shift": "Night",
+              "scheduled_headcount": 23,
+              "actual_headcount": 21,
+              "ratio": 0.91
+            },
+            {
+              "month": "2026-05",
+              "shift": "Night",
+              "scheduled_headcount": 23,
+              "actual_headcount": 22,
+              "ratio": 0.96
+            },
+            {
+              "month": "2026-06",
+              "shift": "Night",
+              "scheduled_headcount": 23,
+              "actual_headcount": 22,
+              "ratio": 0.96
+            },
+            {
+              "month": "2026-07",
+              "shift": "Night",
+              "scheduled_headcount": 23,
+              "actual_headcount": 22,
+              "ratio": 0.96
+            },
+            {
+              "month": "2026-08",
+              "shift": "Night",
+              "scheduled_headcount": 23,
+              "actual_headcount": 22,
+              "ratio": 0.96
+            },
+            {
+              "month": "2026-09",
+              "shift": "Night",
+              "scheduled_headcount": 23,
+              "actual_headcount": 22,
+              "ratio": 0.96
+            }
+          ],
+          "source": "staffing",
+          "value": {
+            "low_months": [
+              "2026-03"
+            ]
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "T1",
+          "kind": "comment_themes",
+          "statement": "Wave 2 comments from Lanford Med-Surg Night: 6 in total. By theme: medication cabinet restock 4; equipment and maintenance 1; recognition 1. 'medication cabinet restock' has 4 separate comments, which meets the breadth rule (3 or more) and counts as corroborating.",
+          "sql": "SELECT comment_id, wave_id, text FROM v_comments_reportable WHERE team_id = 4 AND wave_id = 2 ORDER BY comment_id",
+          "rows": [
+            {
+              "theme": "medication cabinet restock",
+              "comments": 4,
+              "share": 0.67,
+              "corroborating": true
+            },
+            {
+              "theme": "equipment and maintenance",
+              "comments": 1,
+              "share": 0.17,
+              "corroborating": false
+            },
+            {
+              "theme": "recognition",
+              "comments": 1,
+              "share": 0.17,
+              "corroborating": false
+            }
+          ],
+          "source": "v_comments_reportable",
+          "value": {
+            "total": 6,
+            "top_theme": "restock",
+            "top_count": 4,
+            "breadth_ok": true,
+            "counts": {
+              "equipment": 1,
+              "recognition": 1,
+              "restock": 4
+            }
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "C1",
+          "kind": "comment",
+          "statement": "Employee comment (Comment, Lanford Med-Surg Night, wave 2; 27 words; theme: medication cabinet restock): \"Waiting on pharmacy at six in the morning is the worst part of the shift. The cabinet restock used to be done before we started the pass.\"",
+          "sql": null,
+          "rows": [],
+          "source": "comment:54",
+          "value": {
+            "score": 0.382,
+            "words": 27,
+            "theme": "restock",
+            "team_id": 4,
+            "team_name": "Med-Surg Night",
+            "site_name": "Lanford",
+            "shift": "Night",
+            "wave_id": 2
+          },
+          "origin": "retrieved"
+        },
+        {
+          "id": "C2",
+          "kind": "comment",
+          "statement": "Employee comment (Comment, Lanford Med-Surg Night, wave 2; 25 words; theme: medication cabinet restock): \"Since spring the cabinet is empty at 06:00. We call pharmacy or borrow from the unit next door, and the pass runs late either way.\"",
+          "sql": null,
+          "rows": [],
+          "source": "comment:52",
+          "value": {
+            "score": 0.353,
+            "words": 25,
+            "theme": "restock",
+            "team_id": 4,
+            "team_name": "Med-Surg Night",
+            "site_name": "Lanford",
+            "shift": "Night",
+            "wave_id": 2
+          },
+          "origin": "retrieved"
+        },
+        {
+          "id": "C3",
+          "kind": "comment",
+          "statement": "Employee comment (Comment, Lanford Med-Surg Night, wave 2; 25 words; theme: medication cabinet restock): \"Pharmacy restocks our cabinet at seven now, after the six o'clock pass. We open the bins and half of what we need is not there.\"",
+          "sql": null,
+          "rows": [],
+          "source": "comment:51",
+          "value": {
+            "score": 0.349,
+            "words": 25,
+            "theme": "restock",
+            "team_id": 4,
+            "team_name": "Med-Surg Night",
+            "site_name": "Lanford",
+            "shift": "Night",
+            "wave_id": 2
+          },
+          "origin": "retrieved"
+        },
+        {
+          "id": "C4",
+          "kind": "comment",
+          "statement": "Employee comment (Comment, Lanford Med-Surg Night, wave 2; 26 words; theme: medication cabinet restock): \"We raised the restock time in three huddles and nothing changed. The 06:00 pass is late most mornings because the bins are not filled until 07:00.\"",
+          "sql": null,
+          "rows": [],
+          "source": "comment:53",
+          "value": {
+            "score": 0.333,
+            "words": 26,
+            "theme": "restock",
+            "team_id": 4,
+            "team_name": "Med-Surg Night",
+            "site_name": "Lanford",
+            "shift": "Night",
+            "wave_id": 2
+          },
+          "origin": "retrieved"
+        },
+        {
+          "id": "D1",
+          "kind": "doc",
+          "statement": "Document (Medication Cabinet Restock Procedure (SOP-PHARM-021) / Purpose): ## Purpose\nEnsure each unit's automated dispensing cabinet (ADC) is restocked so that stock is on hand for\nevery scheduled medication pass, including the 06:00 pass that runs before the 07:00 shift change.",
+          "sql": null,
+          "rows": [],
+          "source": "doc:medication_cabinet_restock_procedure:1",
+          "value": {
+            "score": 0.325,
+            "doc": "medication_cabinet_restock_procedure.md",
+            "section": "Purpose"
+          },
+          "origin": "retrieved"
+        },
+        {
+          "id": "D2",
+          "kind": "doc",
+          "statement": "Document (Medication Cabinet Restock Procedure (SOP-PHARM-021) / Steps): ## Steps\n1. Pharmacy technicians restock each unit cabinet **by 05:00 daily**, working from the overnight\n   restock report.\n2. The **restock report** lists every item below its par level. The technician signs the report\n   when the cabinet is filled; the signed report is kept at the pharmacy desk.\n3. The charge nurse reviews the restock report at the start of the 06:00 pass and confirms that\n   t",
+          "sql": null,
+          "rows": [],
+          "source": "doc:medication_cabinet_restock_procedure:2",
+          "value": {
+            "score": 0.4,
+            "doc": "medication_cabinet_restock_procedure.md",
+            "section": "Steps"
+          },
+          "origin": "retrieved"
+        },
+        {
+          "id": "D3",
+          "kind": "doc",
+          "statement": "Document (Medication Cabinet Restock Procedure (SOP-PHARM-021) / Medication Cabinet Restock Procedure (SOP-PHARM-021)): # Medication Cabinet Restock Procedure (SOP-PHARM-021)\n\nIllustrative document written for a fictional hospital system. Not a real Lanford Health document.",
+          "sql": null,
+          "rows": [],
+          "source": "doc:medication_cabinet_restock_procedure:0",
+          "value": {
+            "score": 0.443,
+            "doc": "medication_cabinet_restock_procedure.md",
+            "section": "Medication Cabinet Restock Procedure (SOP-PHARM-021)"
+          },
+          "origin": "retrieved"
+        },
+        {
+          "id": "W1",
+          "kind": "owner",
+          "statement": "Process owner for 'Medication cabinet restocking schedule' at Lanford: Pharmacy Operations Manager, Priya Singh (ownership directory).",
+          "sql": "SELECT process_name, site_name, owner_role, owner_name FROM ownership_directory WHERE process_name = 'Medication cabinet restocking schedule' AND (site_name = 'Lanford' OR site_name = 'ALL') ORDER BY site_name = 'ALL'",
+          "rows": [
+            {
+              "process_name": "Medication cabinet restocking schedule",
+              "site_name": "Lanford",
+              "owner_role": "Pharmacy Operations Manager",
+              "owner_name": "Priya Singh"
+            }
+          ],
+          "source": "ownership_directory",
+          "value": {
+            "process": "Medication cabinet restocking schedule",
+            "role": "Pharmacy Operations Manager",
+            "name": "Priya Singh"
+          },
+          "origin": "computed"
+        }
+      ]
+    },
+    "approval": {
+      "question": "Why did the Lanford night shift's scores drop and why are doses late?",
+      "verdict": "supported",
+      "brief_mode": "llm",
+      "brief": {
+        "obstacle": "Medication cabinet restock delayed to 07:00 causing the 06:00 medication pass to run late \u2014 supported hypothesis.",
+        "evidence_for": [
+          {
+            "claim": "Staff report cabinets not filled until 07:00 and passes run late.",
+            "evidence_ids": [
+              "C1",
+              "C2",
+              "C3",
+              "C4",
+              "T1"
+            ]
+          },
+          {
+            "claim": "Late-dose rate in the 06\u201307 hour rose from 8.1% to 17.7%, signalling a problem at that hour band.",
+            "evidence_ids": [
+              "O7"
+            ]
+          },
+          {
+            "claim": "Per SOP, cabinets should be restocked by 05:00 so stock is available for the 06:00 pass.",
+            "evidence_ids": [
+              "D1",
+              "D2"
+            ]
+          },
+          {
+            "claim": "Staff report reduced availability of materials, matching a significant drop in the 'materials' survey item.",
+            "evidence_ids": [
+              "S2"
+            ]
+          },
+          {
+            "claim": "Team climate worsened on 'my opinions seem to count' and 'someone encourages my development' concurrent with materials decline.",
+            "evidence_ids": [
+              "S1",
+              "S3"
+            ]
+          }
+        ],
+        "evidence_against": [
+          {
+            "claim": "A staffing shortage month (March) could alternatively explain delays on some shifts.",
+            "evidence_ids": [
+              "O9"
+            ]
+          },
+          {
+            "claim": "Missed-dose counts show no clear upward trend across the year.",
+            "evidence_ids": [
+              "O8"
+            ]
+          }
+        ],
+        "missing": [
+          "Pharmacy restock timestamps or signed restock reports to confirm actual restock times.",
+          "Pharmacy technician staffing levels and overnight workload data.",
+          "Unit-level inventory/par-level reports showing which items were below par.",
+          "Linkage between individual late doses and cabinet stockouts for 06:00 passes."
+        ],
+        "owner": "Pharmacy Operations Manager, Priya Singh (Medication cabinet restocking schedule)",
+        "proposed_test": "30-day test: require pharmacy to restore ADCs by 05:00 daily and record signed restock reports; success = 06:00\u201307:00 late-dose rate reduced to at or below 8.1%; review on day 30.",
+        "limits": "Small team survey sample and six wave-2 comments limit generalizability; ops signal is an hourly band observation, not a causal proof (S6, T1, O7).",
+        "mode": "llm",
+        "check_notes": [
+          "passed: every citation exists, every number appears in the evidence, verdict respected",
+          "citation S9 corrected to O9"
+        ]
+      },
+      "evidence_ids": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "O7",
+        "O8",
+        "O9",
+        "T1",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "D1",
+        "D2",
+        "D3",
+        "W1"
+      ]
+    }
+  },
+  "did the westbrook telemetry day team really decline": {
+    "generated_at": "2026-10-08T09:35:21+00:00",
+    "model": "gpt-5-mini",
+    "response": {
+      "status": "ok",
+      "question": "Did the Westbrook Telemetry Day team really decline?",
+      "message": "Who responded on Westbrook Telemetry Day: under-one-year employees were 54.5% of respondents in Wave 1 and 0.0% in Wave 2 (respondents 11 and 6). That is a large change in who answered, so part of any movement in the team mean can be a response-mix effect rather than a real change. The team grand mean moved -0.45 (4.26 to 3.81). Holding each tenure band at its company-wide mean, the change in who responded alone would move it -0.20; the remaining -0.25 is within normal variation for 6 respondents. Verdict: mostly a change in who responded, not a real decline. Watch item, not a finding.",
+      "mode": "model",
+      "seconds": 1.6,
+      "notes": [
+        "scope mode: llm (1.6s)",
+        "retrieval mode: embeddings",
+        "analyze + retrieve: 0.0s"
+      ],
+      "grounding": {
+        "checked": 0,
+        "total": 0,
+        "unmatched": []
+      },
+      "trace": [
+        {
+          "step": "Understand the question",
+          "detail": "review decline real \u00b7 Westbrook Telemetry Day",
+          "mode": "model",
+          "seconds": 1.6
+        },
+        {
+          "step": "Query the database views",
+          "detail": "7 SQL queries \u00b7 41 rows \u00b7 teams under 4 suppressed in SQL",
+          "mode": "code",
+          "seconds": 0.0
+        },
+        {
+          "step": "Retrieve comments and documents",
+          "detail": "0 passages \u00b7 embeddings search",
+          "mode": "code",
+          "seconds": null
+        }
+      ],
+      "assessment": null,
+      "brief": null,
+      "evidence": [
+        {
+          "id": "S1",
+          "kind": "survey_delta",
+          "statement": "Westbrook Telemetry Day, Someone encourages my development (q06): 4.27 in Wave 1 to 3.17 in Wave 2 (n=11 to 6), change -1.10 (material: 0.30 or more on a 5-point scale).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 10 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "item": "q06",
+              "label": "Someone encourages my development",
+              "wave1": 4.27,
+              "wave2": 3.17,
+              "delta": -1.1,
+              "n1": 11,
+              "n2": 6,
+              "material": true
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {
+            "item": "q06",
+            "wave1": 4.27,
+            "wave2": 3.17,
+            "delta": -1.1,
+            "material": true,
+            "n1": 11,
+            "n2": 6
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "S2",
+          "kind": "survey_delta",
+          "statement": "Westbrook Telemetry Day, Opportunities to learn and grow (q12): 4.45 in Wave 1 to 3.50 in Wave 2 (n=11 to 6), change -0.95 (material: 0.30 or more on a 5-point scale).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 10 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "item": "q12",
+              "label": "Opportunities to learn and grow",
+              "wave1": 4.45,
+              "wave2": 3.5,
+              "delta": -0.95,
+              "n1": 11,
+              "n2": 6,
+              "material": true
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {
+            "item": "q12",
+            "wave1": 4.45,
+            "wave2": 3.5,
+            "delta": -0.95,
+            "material": true,
+            "n1": 11,
+            "n2": 6
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "S3",
+          "kind": "survey_delta",
+          "statement": "Westbrook Telemetry Day, Opportunity to do what I do best (q03): 4.45 in Wave 1 to 3.67 in Wave 2 (n=11 to 6), change -0.78 (material: 0.30 or more on a 5-point scale).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 10 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "item": "q03",
+              "label": "Opportunity to do what I do best",
+              "wave1": 4.45,
+              "wave2": 3.67,
+              "delta": -0.78,
+              "n1": 11,
+              "n2": 6,
+              "material": true
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {
+            "item": "q03",
+            "wave1": 4.45,
+            "wave2": 3.67,
+            "delta": -0.78,
+            "material": true,
+            "n1": 11,
+            "n2": 6
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "S4",
+          "kind": "survey_stable",
+          "statement": "4 of 12 items on this team moved by less than 0.30 between waves (q09, q05, q10, q02).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 10 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "item": "q09",
+              "delta": -0.28
+            },
+            {
+              "item": "q05",
+              "delta": -0.15
+            },
+            {
+              "item": "q10",
+              "delta": -0.01
+            },
+            {
+              "item": "q02",
+              "delta": 0.1
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {
+            "stable_count": 4
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "S5",
+          "kind": "survey_table",
+          "statement": "All 12 items for this team, both waves (chart data).",
+          "sql": "SELECT wave_id, wave_name, item, item_label, mean_score, n, reportable FROM v_team_wave_item WHERE team_id = 10 ORDER BY item, wave_id",
+          "rows": [
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q01",
+              "item_label": "Know what is expected of me",
+              "mean_score": 4.36,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q01",
+              "item_label": "Know what is expected of me",
+              "mean_score": 4.0,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q02",
+              "item_label": "Materials and equipment to do my work right",
+              "mean_score": 3.73,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q02",
+              "item_label": "Materials and equipment to do my work right",
+              "mean_score": 3.83,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q03",
+              "item_label": "Opportunity to do what I do best",
+              "mean_score": 4.45,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q03",
+              "item_label": "Opportunity to do what I do best",
+              "mean_score": 3.67,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q04",
+              "item_label": "Recognition or praise in the last seven days",
+              "mean_score": 4.36,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q04",
+              "item_label": "Recognition or praise in the last seven days",
+              "mean_score": 4.0,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q05",
+              "item_label": "Someone at work cares about me",
+              "mean_score": 3.82,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q05",
+              "item_label": "Someone at work cares about me",
+              "mean_score": 3.67,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q06",
+              "item_label": "Someone encourages my development",
+              "mean_score": 4.27,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q06",
+              "item_label": "Someone encourages my development",
+              "mean_score": 3.17,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q07",
+              "item_label": "My opinions seem to count",
+              "mean_score": 4.36,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q07",
+              "item_label": "My opinions seem to count",
+              "mean_score": 3.67,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q08",
+              "item_label": "Mission makes my job feel important",
+              "mean_score": 4.18,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q08",
+              "item_label": "Mission makes my job feel important",
+              "mean_score": 3.83,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q09",
+              "item_label": "Coworkers committed to quality",
+              "mean_score": 4.45,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q09",
+              "item_label": "Coworkers committed to quality",
+              "mean_score": 4.17,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q10",
+              "item_label": "A best friend at work",
+              "mean_score": 4.18,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q10",
+              "item_label": "A best friend at work",
+              "mean_score": 4.17,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q11",
+              "item_label": "Progress conversation in the last six months",
+              "mean_score": 4.45,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q11",
+              "item_label": "Progress conversation in the last six months",
+              "mean_score": 4.0,
+              "n": 6,
+              "reportable": true
+            },
+            {
+              "wave_id": 1,
+              "wave_name": "Wave 1",
+              "item": "q12",
+              "item_label": "Opportunities to learn and grow",
+              "mean_score": 4.45,
+              "n": 11,
+              "reportable": true
+            },
+            {
+              "wave_id": 2,
+              "wave_name": "Wave 2",
+              "item": "q12",
+              "item_label": "Opportunities to learn and grow",
+              "mean_score": 3.5,
+              "n": 6,
+              "reportable": true
+            }
+          ],
+          "source": "v_team_wave_item",
+          "value": {},
+          "origin": "computed"
+        },
+        {
+          "id": "S6",
+          "kind": "tenure_mix",
+          "statement": "Who responded on Westbrook Telemetry Day: under-one-year employees were 54.5% of respondents in Wave 1 and 0.0% in Wave 2 (respondents 11 and 6). That is a large change in who answered, so part of any movement in the team mean can be a response-mix effect rather than a real change.",
+          "sql": "SELECT wave_id, tenure_band, n, grand_mean FROM v_team_tenure_mix WHERE team_id = 10 ORDER BY wave_id, tenure_band",
+          "rows": [
+            {
+              "wave_id": 1,
+              "tenure_band": "1_to_3",
+              "n": 4,
+              "grand_mean": 4.17
+            },
+            {
+              "wave_id": 1,
+              "tenure_band": "3_to_10",
+              "n": 1,
+              "grand_mean": null
+            },
+            {
+              "wave_id": 1,
+              "tenure_band": "under_1",
+              "n": 6,
+              "grand_mean": 4.39
+            },
+            {
+              "wave_id": 2,
+              "tenure_band": "1_to_3",
+              "n": 4,
+              "grand_mean": 3.79
+            },
+            {
+              "wave_id": 2,
+              "tenure_band": "3_to_10",
+              "n": 1,
+              "grand_mean": null
+            },
+            {
+              "wave_id": 2,
+              "tenure_band": "over_10",
+              "n": 1,
+              "grand_mean": null
+            }
+          ],
+          "source": "v_team_tenure_mix",
+          "value": {
+            "share_w1": 0.55,
+            "share_w2": 0.0,
+            "mix_shift": true
+          },
+          "origin": "computed"
+        },
+        {
+          "id": "S7",
+          "kind": "signal_check",
+          "statement": "The team grand mean moved -0.45 (4.26 to 3.81). Holding each tenure band at its company-wide mean, the change in who responded alone would move it -0.20; the remaining -0.25 is within normal variation for 6 respondents. Verdict: mostly a change in who responded, not a real decline. Watch item, not a finding.",
+          "sql": "SELECT tenure_band, ROUND(SUM(mean_score * n) / SUM(n), 2) AS band_mean, SUM(n) / 12 AS n FROM v_tenure_wave_item WHERE reportable GROUP BY 1 ORDER BY 1;\nSELECT wave_id, ROUND(AVG(mean_score), 2) AS grand_mean, MIN(n) AS n FROM v_team_wave_item WHERE team_id = 10 AND reportable GROUP BY 1 ORDER BY 1",
+          "rows": [
+            {
+              "tenure_band": "under_1",
+              "share_w1": 0.55,
+              "share_w2": 0,
+              "company_band_mean": 4.18,
+              "n_w1": 6,
+              "n_w2": 0
+            },
+            {
+              "tenure_band": "1_to_3",
+              "share_w1": 0.36,
+              "share_w2": 0.67,
+              "company_band_mean": 3.81,
+              "n_w1": 4,
+              "n_w2": 4
+            },
+            {
+              "tenure_band": "3_to_10",
+              "share_w1": 0.09,
+              "share_w2": 0.17,
+              "company_band_mean": 3.83,
+              "n_w1": 1,
+              "n_w2": 1
+            },
+            {
+              "tenure_band": "over_10",
+              "share_w1": 0,
+              "share_w2": 0.17,
+              "company_band_mean": 3.82,
+              "n_w1": 0,
+              "n_w2": 1
+            }
+          ],
+          "source": "v_team_tenure_mix, v_tenure_wave_item, v_team_wave_item",
+          "value": {
+            "observed": -0.45,
+            "expected_from_mix": -0.2,
+            "residual": -0.25,
+            "verdict": "mix",
+            "gm_w1": 4.26,
+            "gm_w2": 3.81,
+            "n_w1": 11,
+            "n_w2": 6
+          },
+          "origin": "computed"
+        }
+      ]
+    },
+    "approval": {
+      "question": "Did the Westbrook Telemetry Day team really decline?",
+      "verdict": null,
+      "brief_mode": null,
+      "brief": null,
+      "evidence_ids": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7"
+      ]
+    }
+  },
+  "who owns the medication cabinet restock schedule at lanford": {
+    "generated_at": "2026-10-08T09:35:23+00:00",
+    "model": "gpt-5-mini",
+    "response": {
+      "status": "ok",
+      "question": "Who owns the medication cabinet restock schedule at Lanford?",
+      "message": "Process owner for 'Medication cabinet restocking schedule' at Lanford: Pharmacy Operations Manager, Priya Singh (ownership directory).",
+      "mode": "model",
+      "seconds": 1.3,
+      "notes": [
+        "scope mode: llm (1.3s)",
+        "retrieval mode: embeddings"
+      ],
+      "grounding": {
+        "checked": 0,
+        "total": 0,
+        "unmatched": []
+      },
+      "trace": [
+        {
+          "step": "Understand the question",
+          "detail": "owner lookup \u00b7 Lanford",
+          "mode": "model",
+          "seconds": 1.3
+        },
+        {
+          "step": "Query the database views",
+          "detail": "1 SQL queries \u00b7 1 rows \u00b7 teams under 4 suppressed in SQL",
+          "mode": "code",
+          "seconds": null
+        },
+        {
+          "step": "Retrieve comments and documents",
+          "detail": "0 passages \u00b7 embeddings search",
+          "mode": "code",
+          "seconds": null
+        }
+      ],
+      "assessment": null,
+      "brief": null,
+      "evidence": [
+        {
+          "id": "W1",
+          "kind": "owner",
+          "statement": "Process owner for 'Medication cabinet restocking schedule' at Lanford: Pharmacy Operations Manager, Priya Singh (ownership directory).",
+          "sql": "SELECT process_name, site_name, owner_role, owner_name FROM ownership_directory WHERE process_name = 'Medication cabinet restocking schedule' AND (site_name = 'Lanford' OR site_name = 'ALL') ORDER BY site_name = 'ALL'",
+          "rows": [
+            {
+              "process_name": "Medication cabinet restocking schedule",
+              "site_name": "Lanford",
+              "owner_role": "Pharmacy Operations Manager",
+              "owner_name": "Priya Singh"
+            }
+          ],
+          "source": "ownership_directory",
+          "value": {
+            "process": "Medication cabinet restocking schedule",
+            "role": "Pharmacy Operations Manager",
+            "name": "Priya Singh"
+          },
+          "origin": "computed"
+        }
+      ]
+    },
+    "approval": {
+      "question": "Who owns the medication cabinet restock schedule at Lanford?",
+      "verdict": null,
+      "brief_mode": null,
+      "brief": null,
+      "evidence_ids": [
+        "W1"
+      ]
+    }
+  }
+}
